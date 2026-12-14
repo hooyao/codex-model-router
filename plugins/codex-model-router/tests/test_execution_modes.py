@@ -68,8 +68,26 @@ class ExecutionModeTests(unittest.TestCase):
             self.assertEqual("direct", decision["configured_mode"])
             self.assertEqual("bounded-direct-fast-path", decision["matched_rule"])
 
+    def test_bounded_extraction_with_a_source_media_match_can_run_directly(self):
+        request = bounded_extraction_request(self.config)
+        request["matched_example_ids"].append("astra-source-media")
+        decision = resolve_routing_decision(self.config, request)
+        self.assertEqual("DIRECT", decision["ownership"])
+        self.assertEqual("direct", decision["configured_mode"])
+        self.assertEqual("bounded-direct-fast-path", decision["matched_rule"])
+
+    def test_substantive_source_media_investigation_requires_delegation(self):
+        request = bounded_extraction_request(self.config)
+        request["matched_example_ids"] = ["astra-source-media"]
+        request["signals"]["substantive_research_or_investigation"] = True
+        decision = resolve_routing_decision(self.config, request)
+        self.assertEqual("DELEGATE", decision["ownership"])
+        self.assertEqual("evaluate", decision["configured_mode"])
+        self.assertEqual("hard-delegate-or-unknown-signal", decision["matched_rule"])
+
     def test_mixed_evaluate_match_preserves_all_direct_gate_and_review_requirements(self):
         request = bounded_extraction_request(self.config)
+        request["matched_example_ids"].append("astra-source-media")
         required = {key for key, value in request["signals"].items() if value is True}
         unsafe = {"network_or_sync", "long_running_or_monitoring", "failure_or_recovery",
                   "named_multistep_runbook", "substantive_research_or_investigation",

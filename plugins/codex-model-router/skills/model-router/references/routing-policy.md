@@ -17,7 +17,7 @@ current runtime before dispatch.
 | Everyday coding, repository discovery, technical writing, triage, routine review | GPT-6.2 Sol | Medium; High for difficult cases |
 | Complex implementation, integration, open-ended analysis | GPT-6.2 Sol | High; Xhigh if needed |
 | Open architecture/security decisions, conflicting research evidence, complex design or multi-app recovery | GPT-6.3 Astra | High; Xhigh for demanding work |
-| Judgment involving source audio or time-dependent evidence in a recording | GPT-6.3 Astra with verified audio input or a video inspection tool | High; Xhigh for demanding work |
+| Substantive acoustic or temporal judgment in a recording | GPT-6.3 Astra with verified audio input or a video inspection tool | High; Xhigh for demanding work |
 
 Route each packet by the work still requiring judgment, not its filename or
 the parent task's topic. Rendering supplied values or an already approved
@@ -63,6 +63,11 @@ Confirm the current Codex surface can supply source audio or expose a video
 inspection tool before routing work that requires it. A transcript or still
 frame can support only the criteria it actually covers. Flag any criterion
 that still needs source media.
+
+The `astra-source-media` example uses `evaluate` so the resolver determines
+ownership. A controller can extract fixed-rubric evidence at named timestamps
+after verifying access to the required media and tools and satisfying every
+bounded direct criterion. Delegate substantive acoustic or temporal investigation.
 
 [Persistent mode](https://learn.chatgpt.com/docs/long-running-work) lets a
 Codex session keep iterating across stages toward a defined goal. Use the

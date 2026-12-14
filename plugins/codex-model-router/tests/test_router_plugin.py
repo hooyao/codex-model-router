@@ -131,7 +131,7 @@ class RouterPluginTests(unittest.TestCase):
                 self.assertEqual(effort, examples[example_id]["reasoning_effort"])
         self.assertEqual("direct", examples["luna-local-bounded-change"]["execution_mode"])
         self.assertEqual("delegate", examples["astra-complex-tools"]["execution_mode"])
-        self.assertEqual("delegate", examples["astra-source-media"]["execution_mode"])
+        self.assertEqual("evaluate", examples["astra-source-media"]["execution_mode"])
         self.assertEqual("evaluate", examples["sol-documentation"]["execution_mode"])
         self.assertEqual({"Astra", "Sol", "Terra", "Luna"}, {example["preferred_model_class"] for example in examples.values()})
         self.assertIn("max", config["effort_guidance"])
@@ -154,12 +154,29 @@ class RouterPluginTests(unittest.TestCase):
     def test_model_preferences_require_runtime_evidence(self) -> None:
         config = config_module.load_config(PLUGIN_ROOT / "defaults" / "default-routing.json")
         guidance = config["runtime_resolution"]
-        self.assertIn("Astra: gpt-6.3-astra, gpt-6.2-astra, gpt-6-astra", guidance)
-        self.assertIn("Sol: gpt-6.2-sol, gpt-6.1-sol, gpt-6-sol", guidance)
-        self.assertIn("Terra: gpt-6.1-terra", guidance)
         self.assertIn("exact model and requested effort in the current runtime", guidance)
         self.assertIn("runtime evidence of audio input or a video inspection tool", guidance)
         self.assertIn("https://developers.openai.com/codex/models", config["official_sources"])
+
+    def test_documented_model_selector_order_matches_default(self) -> None:
+        config = config_module.load_config(PLUGIN_ROOT / "defaults" / "default-routing.json")
+        readme = (PLUGIN_ROOT / "README.md").read_text(encoding="utf-8")
+        policy = (PLUGIN_ROOT / "skills/model-router/references/routing-policy.md").read_text(encoding="utf-8")
+        selectors = {
+            "Astra": ("gpt-6.3-astra", "gpt-6.2-astra", "gpt-6-astra"),
+            "Sol": ("gpt-6.2-sol", "gpt-6.1-sol", "gpt-6-sol"),
+            "Terra": ("gpt-6.1-terra",),
+            "Luna": ("gpt-6-luna",),
+        }
+        for role, ids in selectors.items():
+            with self.subTest(role=role):
+                configured_order = re.escape(f"{role}: {', '.join(ids)}")
+                self.assertRegex(config["runtime_resolution"], configured_order + r"[;.]")
+                preferred, *fallbacks = [f"`{selector}`" for selector in ids]
+                fallback_column = ", ".join(fallbacks) or "Choose by capability"
+                self.assertIn(f"{role} | {preferred} | {fallback_column} |", readme)
+                policy_order = ", ".join([preferred, *fallbacks])
+                self.assertIn(f"- {role}: {policy_order}.", policy.splitlines())
 
     def test_existing_terra_workspace_is_loaded_as_sol_without_rewriting_file(self) -> None:
         template = config_module.load_config(PLUGIN_ROOT / "defaults" / "default-routing.json")
@@ -539,17 +556,31 @@ class RouterPluginTests(unittest.TestCase):
             workspace = Path(temporary_directory).resolve()
             config_path = workspace / ".codex-model-router" / "routing.json"
             config_path.parent.mkdir()
-            config = json.loads((PLUGIN_ROOT / "defaults" / "default-routing.json").read_text(encoding="utf-8"))
-            config["selection_principle"] = "s" * 1_000
-            config["runtime_resolution"] = "r" * 1_000
-            for example in config["examples"][:11]:
-                example["rationale"] = "r" * 500
+            config = {
+                "schema_version": config_module.SCHEMA_VERSION,
+                "selection_principle": "s" * 1_000,
+                "runtime_resolution": "r" * 1_000,
+                "execution_policy": config_module.DEFAULT_EXECUTION_POLICY,
+                "effort_guidance": {effort: "Fixture guidance." for effort in sorted(config_module.EFFORT_FIELDS)},
+                "official_sources": ["https://example.com/models"],
+                "examples": [
+                    {
+                        "id": f"example-{index}",
+                        "task_signals": ["s" * 180],
+                        "execution_mode": "evaluate",
+                        "preferred_model_class": "Luna",
+                        "reasoning_effort": "low",
+                        "rationale": "r" * 500,
+                    }
+                    for index in range(15)
+                ],
+            }
             config_module.validate_config(config)
-            self.assertGreater(len(config_module.serialized_config(config).encode("utf-8")), 12_000)
+            serialized = config_module.serialized_config(config).encode("utf-8")
+            self.assertGreater(len(serialized), 12_000)
+            self.assertLessEqual(len(serialized), config_module.MAX_SERIALIZED_CONFIG_BYTES)
             config_path.write_text(json.dumps(config), encoding="utf-8")
-            expected_digest = hashlib.sha256(
-                config_module.serialized_config(config).encode("utf-8")
-            ).hexdigest()
+            expected_digest = hashlib.sha256(serialized).hexdigest()
             resolver_path = PLUGIN_ROOT / "hooks" / "execution_decision.py"
 
             for event_name in ("SessionStart", "UserPromptSubmit"):

@@ -121,11 +121,11 @@
     },
     {
       "id": "astra-source-media",
-      "task_signals": ["source audio such as tone or background sound", "evidence across video timestamps"],
-      "execution_mode": "delegate",
+      "task_signals": ["interpretation of tone or background sound in source audio", "judgment about timing or relationships across video events"],
+      "execution_mode": "evaluate",
       "preferred_model_class": "Astra",
       "reasoning_effort": "high",
-      "rationale": "Prefer GPT-6.3 Astra with verified audio input or a video inspection tool for the source evidence needed."
+      "rationale": "Prefer GPT-6.3 Astra for delegated acoustic or temporal judgment with verified audio input or a video inspection tool. For fixed-rubric extraction at named timestamps, treat the outcome as bounded and known only after verifying controller access to the required media and tools. Apply every direct criterion."
     },
     {
       "id": "terra-visual-analysis",

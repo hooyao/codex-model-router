@@ -216,10 +216,12 @@ The bundled model preferences reflect current Codex guidance.
 
 Use the first eligible selector in order. It must support the requested
 effort, input modalities, and tools in the current runtime. The Astra source-media
-example covers native audio analysis and video inspection when the Codex surface
-provides the corresponding input or tool. Give Astra a coherent hard stage
-and concrete checks it can run as it iterates. Use `xhigh` for demanding hard
-stages and `max` only when exceptional difficulty warrants it.
+example guides worker selection for substantive acoustic or temporal judgment.
+Fixed-rubric extraction at named timestamps can run directly when the controller
+verifies access to the required media and tools and meets every direct criterion.
+Give Astra a coherent hard stage and concrete checks it can run as it iterates.
+Use `xhigh` for demanding hard stages and `max` only when exceptional difficulty
+warrants it.
 
 The worker contract uses fixed efforts from `low` through `max`. Persistent
 mode is a Codex session control for sustained work and can use substantially

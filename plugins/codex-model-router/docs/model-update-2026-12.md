@@ -23,9 +23,12 @@ modality or tool. [Codex model guide](https://developers.openai.com/codex/models
   background sound. The Responses API video tool can inspect a recording
   across timestamps. Both can change which worker is eligible. A Codex
   catalog entry alone establishes neither the audio input path nor the video
-  tool. The new source-media example requires the relevant capability and supports
-  separate acceptance checks for any criteria that depend on the source
-  media. [GPT-6.3 migration guide](https://developers.openai.com/api/docs/guides/latest-model).
+  tool. The source-media example guides worker selection for substantive
+  acoustic or temporal judgment. Verify runtime capabilities and check each
+  criterion against the source evidence it requires. A controller can extract
+  fixed-rubric evidence at named timestamps directly when it verifies access to
+  the required media and tools and meets every direct criterion.
+  [GPT-6.3 migration guide](https://developers.openai.com/api/docs/guides/latest-model).
 - **Persistent mode.** Codex desktop documents this mode for sustained,
   multi-stage iteration and waiting for new input. The router's worker
   contract continues to select fixed reasoning efforts. When the user
