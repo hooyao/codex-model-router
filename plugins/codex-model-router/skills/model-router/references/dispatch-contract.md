@@ -71,8 +71,9 @@ kind mismatches, absent models, and impossible model/effort pairs block.
 
 Values containing `unknown`, `unavailable`, `unexposed`, `unresolved`, or
 `placeholder` are invalid model/effort inputs. This plugin routes only `low`,
-`medium`, `high`, `xhigh`, and `max` efforts; `none` and `ultra` remain unsupported
-even if a runtime catalog lists them. Missing selector/catalog evidence
+`medium`, `high`, `xhigh`, and `max` fixed efforts. A session catalog can also
+list `persistent`, `none`, or `ultra`; these values fall outside the worker
+contract. Missing selector/catalog evidence
 must produce a `runtime-capability-evidence` blocker. Runtime metadata and the
 worker's final echo are post-dispatch observations and never retroactively
 authorize a spawn.

@@ -204,28 +204,32 @@ either level remains subject to every direct criterion.
 
 Model classes are preferences, not assumed runtime identifiers. The controller
 resolves them against the current runtime catalog only after choosing DELEGATE.
-The defaults prefer GPT-6 Astra for the hardest work, GPT-6.1 Sol for coding, technical
-discovery, documentation, triage, and review, GPT-6.1 Terra for bounded visual,
-application-screen, and natural-writing work, and Luna for focused repeatable
-work. They include architecture, security, complex tool workflows, 3D modeling, image analysis,
-code analysis, debugging, open-ended and everyday implementation, discovery,
-documentation, test triage, detailed manual procedures, extraction,
-classification, normalization, and structured summarization. They follow the
-official [Codex model guidance](https://developers.openai.com/codex/models),
-which recommends `gpt-6.1-sol` for complex coding and agentic workflows,
-consulted on 2026-10-06. Sol resolves to `gpt-6.1-sol` only when the current
-runtime exposes that model and requested effort. `gpt-6-sol` remains a
-compatibility fallback when the preferred model/effort is unavailable and the
-runtime confirms the fallback model/effort. Terra resolves to `gpt-6.1-terra`
-only when the runtime exposes that model and requested effort. If unavailable,
-choose another capable available model or report a blocker. Astra and Luna
-retain their roles and runtime availability checks. The router permits `low`, `medium`, `high`,
-`xhigh`, and `max` only when supported; it does not select `ultra`.
+The bundled model preferences reflect current Codex guidance.
+[Codex model guide](https://developers.openai.com/codex/models)
+
+| Role | Preferred selector | Compatibility fallback order | Workload |
+| --- | --- | --- | --- |
+| GPT-6.3 Astra | `gpt-6.3-astra` | `gpt-6.2-astra`, `gpt-6-astra` | Demanding architecture, debugging, design, research, and multi-tool work |
+| GPT-6.2 Sol | `gpt-6.2-sol` | `gpt-6.1-sol`, `gpt-6-sol` | Everyday coding, technical discovery, documentation, triage, and review |
+| GPT-6.1 Terra | `gpt-6.1-terra` | Choose by capability | Bounded visual reasoning, screen interaction, and natural writing |
+| GPT-6 Luna | `gpt-6-luna` | Choose by capability | Focused, repeatable work |
+
+Use the first eligible selector in order. It must support the requested
+effort, input modalities, and tools in the current runtime. The Astra source-media
+example covers native audio analysis and video inspection when the Codex surface
+provides the corresponding input or tool. Give Astra a coherent hard stage
+and concrete checks it can run as it iterates. Use `xhigh` for demanding hard
+stages and `max` only when exceptional difficulty warrants it.
+
+The worker contract uses fixed efforts from `low` through `max`. Persistent
+mode is a Codex session control for sustained work and can use substantially
+more tokens. [Codex long-running work](https://learn.chatgpt.com/docs/long-running-work)
 
 Verify exact model prices against the current official
 [API pricing](https://developers.openai.com/api/docs/pricing) before a paid
-evaluation. The older GPT-6 Sol rates retained in historical benchmark files
-do not establish GPT-6.1 Sol prices, Codex subscription charges, or savings.
+evaluation. Historical benchmarks carry the model IDs and rates for their
+original runs. See the dated sources and local adoption steps in the
+[model update note](docs/model-update-2026-12.md).
 
 An existing workspace `routing.json` is not overwritten by an updated plugin.
 Its schema-v3 `Terra` examples remain valid for compatibility; the loader

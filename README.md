@@ -28,8 +28,8 @@ are explicitly independent, dependency-free, and write-disjoint.
   `<purpose>-<model>-<effort>` name, with a packet/result fallback when native
   dispatch cannot name the worker card.
 - Routes repeatable work toward GPT-6 Luna, bounded visual, screen, and natural
-  writing tasks toward GPT-6.1 Terra, coding toward GPT-6.1 Sol, and demanding
-  hard-kernel work toward GPT-6 Astra. Legacy schema-v3 Terra preferences load
+  writing tasks toward GPT-6.1 Terra, coding toward GPT-6.2 Sol, and demanding
+  hard-kernel work toward GPT-6.3 Astra. Legacy schema-v3 Terra preferences load
   as Sol; schema v4 treats Terra as a distinct role.
 - Records each stage's owner, dependencies, write scope, context budget,
   acceptance criteria, and self-check. A lightweight primary may own a
@@ -121,13 +121,11 @@ Hooks also initialize a missing file, discover existing config upward from a
 nested `cwd`, and fail clearly rather than falling back on invalid config. See
 the plugin README for the versioned schema, execution modes,
 discovery precedence, size budgets, and failure behavior. The default model
-routing policy follows official
-[Codex model guidance](https://developers.openai.com/codex/models) and the
-[OpenAI model catalog](https://developers.openai.com/api/docs/models), consulted
-on 2026-10-06 for the GPT-6.1 Sol preference. Model and effort availability
-must still be confirmed in the current runtime. See the
-[Sol upgrade note](plugins/codex-model-router/docs/sol-upgrade.md) for workspace
-adoption, compatibility fallbacks, and preserved benchmark pins.
+routing policy follows the current Codex model guidance. Verify each model,
+effort, and required tool in the runtime handling the task. The model update
+note describes adoption for existing configs and the new Astra routes.
+[Codex model guidance](https://developers.openai.com/codex/models) ·
+[Model update note](plugins/codex-model-router/docs/model-update-2026-12.md)
 
 ## Validation
 

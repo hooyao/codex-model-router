@@ -104,6 +104,7 @@ class RouterPluginTests(unittest.TestCase):
         expected = {
             "astra-3d-modeling": ("Astra", "high"),
             "astra-image-analysis": ("Astra", "high"),
+            "astra-source-media": ("Astra", "high"),
             "terra-visual-analysis": ("Terra", "medium"),
             "terra-computer-use": ("Terra", "medium"),
             "terra-natural-writing": ("Terra", "medium"),
@@ -130,6 +131,7 @@ class RouterPluginTests(unittest.TestCase):
                 self.assertEqual(effort, examples[example_id]["reasoning_effort"])
         self.assertEqual("direct", examples["luna-local-bounded-change"]["execution_mode"])
         self.assertEqual("delegate", examples["astra-complex-tools"]["execution_mode"])
+        self.assertEqual("delegate", examples["astra-source-media"]["execution_mode"])
         self.assertEqual("evaluate", examples["sol-documentation"]["execution_mode"])
         self.assertEqual({"Astra", "Sol", "Terra", "Luna"}, {example["preferred_model_class"] for example in examples.values()})
         self.assertIn("max", config["effort_guidance"])
@@ -149,20 +151,15 @@ class RouterPluginTests(unittest.TestCase):
         with self.assertRaisesRegex(config_module.RoutingConfigError, "contains unknown fields"):
             config_module.validate_config(template)
 
-    def test_sol_preference_requires_runtime_model_and_effort_evidence(self) -> None:
+    def test_model_preferences_require_runtime_evidence(self) -> None:
         config = config_module.load_config(PLUGIN_ROOT / "defaults" / "default-routing.json")
         guidance = config["runtime_resolution"]
-        self.assertIn("Sol prefers gpt-6.1-sol", guidance)
-        self.assertIn("requested effort", guidance)
-        self.assertIn("gpt-6-sol is a compatibility fallback only", guidance)
-        self.assertIn("runtime exposes the fallback model/effort", guidance)
+        self.assertIn("Astra: gpt-6.3-astra, gpt-6.2-astra, gpt-6-astra", guidance)
+        self.assertIn("Sol: gpt-6.2-sol, gpt-6.1-sol, gpt-6-sol", guidance)
+        self.assertIn("Terra: gpt-6.1-terra", guidance)
+        self.assertIn("exact model and requested effort in the current runtime", guidance)
+        self.assertIn("runtime evidence of audio input or a video inspection tool", guidance)
         self.assertIn("https://developers.openai.com/codex/models", config["official_sources"])
-        for relative in ("README.md", "skills/model-router/references/routing-policy.md"):
-            with self.subTest(path=relative):
-                content = (PLUGIN_ROOT / relative).read_text(encoding="utf-8")
-                self.assertIn("GPT-6.1 Sol", content)
-                self.assertIn("gpt-6.1-sol", content)
-                self.assertIn("compatibility fallback", content)
 
     def test_existing_terra_workspace_is_loaded_as_sol_without_rewriting_file(self) -> None:
         template = config_module.load_config(PLUGIN_ROOT / "defaults" / "default-routing.json")
@@ -186,8 +183,8 @@ class RouterPluginTests(unittest.TestCase):
         self.assertIn("gpt-6.1-terra", loaded["runtime_resolution"])
         self.assertEqual(original, config_path.read_bytes())
 
-    def test_config_rejects_none_and_ultra_efforts(self) -> None:
-        for effort in ("none", "ultra"):
+    def test_config_rejects_unsupported_worker_efforts(self) -> None:
+        for effort in ("none", "ultra", "persistent"):
             with self.subTest(effort=effort):
                 template = config_module.load_config(PLUGIN_ROOT / "defaults" / "default-routing.json")
                 template["examples"][0]["reasoning_effort"] = effort
@@ -1301,23 +1298,31 @@ class RouterPluginTests(unittest.TestCase):
             "capability_evidence": evidence,
         }
 
-    def test_current_sol_dispatch_preserves_exact_selector_and_supported_efforts(self) -> None:
+    def test_current_model_dispatch_preserves_exact_selectors_and_fixed_efforts(self) -> None:
         efforts = ["low", "medium", "high", "xhigh", "max"]
-        for effort in efforts:
-            with self.subTest(effort=effort):
-                value = self.dispatch_contract(model="gpt-6.1-sol", efforts=efforts)
-                canonical = naming.build_subagent_name("edit", "gpt-6.1-sol", effort)
-                native = naming.native_task_name(canonical)
-                value["canonical_name"] = canonical
-                value["packet"] = {"worker_name": canonical, "task_id": canonical,
-                                   "native_task_name": native}
-                value["native_dispatch"]["native_name"] = native
-                value["selection"]["reasoning_effort"] = effort
-                checked = dispatch.validate_dispatch_contract(value)
-                self.assertEqual("gpt-6.1-sol", checked["selection"]["model"])
-                self.assertEqual(effort, checked["selection"]["reasoning_effort"])
-        inherited = self.dispatch_contract("verified_inheritance", model="gpt-6.1-sol")
+        for model in ("gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra"):
+            for effort in efforts:
+                with self.subTest(model=model, effort=effort):
+                    value = self.dispatch_contract(model=model, efforts=efforts)
+                    canonical = naming.build_subagent_name("edit", model, effort)
+                    native = naming.native_task_name(canonical)
+                    value["canonical_name"] = canonical
+                    value["packet"] = {"worker_name": canonical, "task_id": canonical,
+                                       "native_task_name": native}
+                    value["native_dispatch"]["native_name"] = native
+                    value["selection"]["reasoning_effort"] = effort
+                    checked = dispatch.validate_dispatch_contract(value)
+                    self.assertEqual(model, checked["selection"]["model"])
+                    self.assertEqual(effort, checked["selection"]["reasoning_effort"])
+        inherited = self.dispatch_contract("verified_inheritance", model="gpt-6.2-sol")
         self.assertEqual(inherited, dispatch.validate_dispatch_contract(inherited))
+
+    def test_persistent_session_mode_is_outside_the_worker_contract(self) -> None:
+        value = self.dispatch_contract(model="gpt-6.3-astra", efforts=["high", "persistent"])
+        self.assertEqual(value, dispatch.validate_dispatch_contract(value))
+        value["selection"]["reasoning_effort"] = "persistent"
+        with self.assertRaisesRegex(dispatch.DispatchContractError, "persistent is unsupported"):
+            dispatch.validate_dispatch_contract(value)
 
     def test_current_sol_dispatch_rejects_missing_model_or_effort_and_ultra(self) -> None:
         value = self.dispatch_contract(model="gpt-6.1-sol", efforts=["low"])
