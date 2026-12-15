@@ -2,6 +2,7 @@
 
 import io
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -40,6 +41,41 @@ class ContextLoadingTests(unittest.TestCase):
         result = self.invoke(*args, **kwargs)
         self.assertEqual(0, result.returncode, result.stderr)
         return json.loads(result.stdout)
+
+    def invoke_bytes(self, wire, stdin_encoding):
+        return subprocess.run(
+            [sys.executable, str(self.plugin / "hooks/router_hook.py")],
+            input=wire, env={**os.environ, "PYTHONIOENCODING": stdin_encoding},
+            capture_output=True, timeout=10,
+        )
+
+    def test_hook_reads_utf8_json_independently_of_pipe_encoding(self):
+        self.workspace = self.workspace / "sample-\u5355" / "project"
+        self.workspace.mkdir(parents=True)
+        event = {
+            "hook_event_name": "UserPromptSubmit",
+            "cwd": str(self.workspace),
+            # GBK can consume the first byte of this JSON backslash escape.
+            "prompt": "\u5355" + r"\MyProjects",
+        }
+        wire = json.dumps(event, ensure_ascii=False).encode("utf-8")
+        result = self.invoke_bytes(wire, "gbk:strict")
+        self.assertEqual(0, result.returncode, result.stderr)
+        output = json.loads(result.stdout)["hookSpecificOutput"]
+        self.assertEqual("UserPromptSubmit", output["hookEventName"])
+        self.assertTrue((self.workspace / ".codex-model-router" / "routing.json").is_file())
+
+    def test_hook_rejects_malformed_json_and_invalid_utf8(self):
+        for wire, diagnostic in (
+            (br'{"hook_event_name":"SubagentStart","prompt":"\q"}', b"Invalid \\escape"),
+            (b'{"hook_event_name":"SubagentStart","prompt":"\xff"}', b"invalid start byte"),
+        ):
+            with self.subTest(diagnostic=diagnostic):
+                result = self.invoke_bytes(wire, "latin-1:strict")
+                self.assertEqual(2, result.returncode)
+                self.assertEqual(b"", result.stdout)
+                self.assertIn(b"codex-model-router hook error:", result.stderr)
+                self.assertIn(diagnostic, result.stderr)
 
     def test_unchanged_controller_context_is_not_repeated(self):
         first = self.output("SessionStart", source="startup")
@@ -173,7 +209,8 @@ class ContextLoadingTests(unittest.TestCase):
 
     def test_failed_stdout_never_marks_entrypoint_delivered(self):
         event = {"hook_event_name": "SessionStart", "cwd": str(self.workspace), "session_id": "one"}
-        with mock.patch.object(sys, "stdin", io.StringIO(json.dumps(event))), \
+        with io.TextIOWrapper(io.BytesIO(json.dumps(event).encode("utf-8")), encoding="utf-8") as stdin, \
+             mock.patch.object(sys, "stdin", stdin), \
              mock.patch("builtins.print", side_effect=BrokenPipeError), \
              mock.patch.object(hook, "remember_emission") as remember:
             with self.assertRaises(BrokenPipeError):
