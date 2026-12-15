@@ -288,10 +288,11 @@ The manifest intentionally relies on Codex's documented default discovery of
 entry replaces default-file discovery rather than extending it.
 
 The non-Windows hook command requires `python3`. The Windows override requires
-`python` on `PATH` and Python 3.9 or newer. Hook commands resolve the installed
-root through the Codex-specific runtime-provided `PLUGIN_ROOT`. Codex also sets
-`CLAUDE_PLUGIN_ROOT` for compatibility, but this plugin uses the native Codex
-contract documented in the official
+`python` on `PATH` and Python 3.9 or newer. The lifecycle hook reads Codex's
+JSON payload as UTF-8 regardless of the Windows code page. Hook commands resolve
+the installed root through the Codex-specific runtime-provided `PLUGIN_ROOT`.
+Codex also sets `CLAUDE_PLUGIN_ROOT` for compatibility, but this plugin uses the
+native Codex contract documented in the official
 [hook documentation](https://learn.chatgpt.com/docs/hooks#plugin-bundled-hooks).
 Ask Codex to initialize the router
 in the project before trusting hooks when you want post-launch runtime,

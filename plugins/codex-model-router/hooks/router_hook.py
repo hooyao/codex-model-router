@@ -105,7 +105,8 @@ def build_hook_output(event: dict[str, Any]) -> dict[str, Any]:
 
 def main() -> int:
     try:
-        payload = json.load(sys.stdin)
+        # Codex sends UTF-8 even when a Windows pipe uses a different text encoding.
+        payload = json.loads(sys.stdin.buffer.read().decode("utf-8"))
         if not isinstance(payload, dict):
             raise ValueError("hook input must be a JSON object")
         output, cache_path, signature = prepare_hook_output(payload)
